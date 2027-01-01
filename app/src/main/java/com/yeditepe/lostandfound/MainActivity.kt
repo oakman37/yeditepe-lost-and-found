@@ -78,6 +78,8 @@ import com.yeditepe.lostandfound.model.Item
 import com.yeditepe.lostandfound.ui.activity.MyActivityScreen
 import com.yeditepe.lostandfound.ui.feed.FeedScreen
 import com.yeditepe.lostandfound.ui.feed.FeedViewModel
+import com.yeditepe.lostandfound.ui.report.ReportFoundScreen
+import com.yeditepe.lostandfound.ui.report.theme.ReportTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -112,6 +114,10 @@ fun LostAndFoundAppRoot(
 
     MainScaffold(
         onOpenDetail = { itemId -> feedViewModel.openItemDetail(itemId) },
+        // Developer 2: a new listing from the Report screen goes to the top of the feed
+        onReportSubmitted = { newItem ->
+            feedViewModel.replaceItems(listOf(newItem) + feedViewModel.uiState.value.items)
+        },
         feedContent = { openDetail ->
             FeedScreen(
                 uiState = uiState,
@@ -562,6 +568,7 @@ enum class AppTab(val route: String, val label: String) {
 fun MainScaffold(
     feedContent: @Composable (onOpenDetail: (String) -> Unit) -> Unit,
     onOpenDetail: (String) -> Unit = {},
+    onReportSubmitted: (Item) -> Unit = {},
     unreadNotifications: Int = 2
 ) {
     var currentTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
@@ -639,11 +646,16 @@ fun MainScaffold(
         ) {
             when (currentTab) {
                 AppTab.HOME -> feedContent(onOpenDetail)
-                AppTab.CREATE -> ModulePlaceholder(
-                    title = "Report Found Item",
-                    owner = "Developer 2",
-                    note = "Camera/Gallery picker, Category, Building, Description, and form validation will be connected here."
-                )
+                // Developer 2: Report Found Item (ui/report)
+                AppTab.CREATE -> ReportTheme(darkTheme = false) {
+                    ReportFoundScreen(
+                        onSubmit = { newItem ->
+                            onReportSubmitted(newItem)
+                            currentTab = AppTab.HOME      // back to the feed after publishing
+                        },
+                        onBack = { currentTab = AppTab.HOME }
+                    )
+                }
                 AppTab.ACTIVITY -> MyActivityScreen(
                     onOpenItemDetail = onOpenDetail
                 )
