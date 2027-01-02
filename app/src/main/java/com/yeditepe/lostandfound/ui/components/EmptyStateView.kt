@@ -11,15 +11,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yeditepe.lostandfound.ui.theme.BrandBlue
-import com.yeditepe.lostandfound.ui.theme.TextPrimary
-import com.yeditepe.lostandfound.ui.theme.TextSecondary
 
 @Composable
 fun EmptyStateView(
     onClearFilters: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -30,7 +28,7 @@ fun EmptyStateView(
         Icon(
             imageVector = Icons.Outlined.SearchOff,
             contentDescription = null,
-            tint = TextSecondary,
+            tint = colorScheme.onSurfaceVariant,
             modifier = Modifier.size(56.dp)
         )
         Spacer(modifier = Modifier.height(12.dp))
@@ -38,18 +36,18 @@ fun EmptyStateView(
             text = "No matching items",
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = TextPrimary
+            color = colorScheme.onBackground
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = "Try adjusting your search or clearing the active filters.",
             fontSize = 13.sp,
-            color = TextSecondary,
+            color = colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(16.dp))
         OutlinedButton(onClick = onClearFilters) {
-            Text("Clear filters", color = BrandBlue)
+            Text("Clear filters", color = colorScheme.primary)
         }
     }
 }

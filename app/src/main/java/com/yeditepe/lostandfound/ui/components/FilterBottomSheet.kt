@@ -6,14 +6,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yeditepe.lostandfound.model.Category
 import com.yeditepe.lostandfound.model.ItemStatus
 import com.yeditepe.lostandfound.model.Location
-import com.yeditepe.lostandfound.ui.theme.BrandBlue
-import com.yeditepe.lostandfound.ui.theme.TextPrimary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -29,9 +26,10 @@ fun FilterBottomSheet(
     onClearAll: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color.White
+        containerColor = colorScheme.surface
     ) {
         Column(
             modifier = Modifier
@@ -46,20 +44,20 @@ fun FilterBottomSheet(
                     text = "Filters",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = colorScheme.onSurface
                 )
                 TextButton(onClick = onClearAll) {
-                    Text("Clear all", color = BrandBlue)
+                    Text("Clear all", color = colorScheme.primary)
                 }
             }
 
             Spacer(Modifier.height(8.dp))
-            Text("Status", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+            Text("Status", style = MaterialTheme.typography.labelLarge, color = colorScheme.onSurface)
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(vertical = 6.dp)
             ) {
-                items(listOf(ItemStatus.LOST, ItemStatus.FOUND)) { status ->
+                items(listOf(ItemStatus.LOST, ItemStatus.FOUND, ItemStatus.DELIVERED)) { status ->
                     val active = selectedStatus == status
                     FilterChip(
                         selected = active,
@@ -70,7 +68,7 @@ fun FilterBottomSheet(
             }
 
             Spacer(Modifier.height(8.dp))
-            Text("Category", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+            Text("Category", style = MaterialTheme.typography.labelLarge, color = colorScheme.onSurface)
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(vertical = 6.dp)
@@ -86,7 +84,7 @@ fun FilterBottomSheet(
             }
 
             Spacer(Modifier.height(8.dp))
-            Text("Building / Faculty", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+            Text("Building / Faculty", style = MaterialTheme.typography.labelLarge, color = colorScheme.onSurface)
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(vertical = 6.dp)
@@ -104,7 +102,10 @@ fun FilterBottomSheet(
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colorScheme.primary,
+                    contentColor = colorScheme.onPrimary
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)

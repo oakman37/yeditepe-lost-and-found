@@ -28,6 +28,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -83,11 +84,12 @@ fun FeedScreen(
 ) {
     val filtered = uiState.filteredItems
     var activeSheet by remember { mutableStateOf(ActiveFilterSheet.NONE) }
+    val colorScheme = MaterialTheme.colorScheme
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BackgroundLight)
+            .background(colorScheme.background)
             .statusBarsPadding()
     ) {
         LazyColumn(
@@ -101,13 +103,13 @@ fun FeedScreen(
                         text = "Found items",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = colorScheme.onBackground
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "Everything reported across campus",
                         fontSize = 13.sp,
-                        color = TextSecondary
+                        color = colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(14.dp))
 
@@ -118,14 +120,14 @@ fun FeedScreen(
                             Text(
                                 text = "Search found items",
                                 fontSize = 14.sp,
-                                color = TextSecondary
+                                color = colorScheme.onSurfaceVariant
                             )
                         },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Outlined.Search,
                                 contentDescription = null,
-                                tint = TextSecondary
+                                tint = colorScheme.onSurfaceVariant
                             )
                         },
                         trailingIcon = {
@@ -134,7 +136,7 @@ fun FeedScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.Close,
                                         contentDescription = "Clear search",
-                                        tint = TextSecondary
+                                        tint = colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -142,10 +144,12 @@ fun FeedScreen(
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SurfaceWhite,
-                            unfocusedContainerColor = SurfaceWhite,
-                            focusedBorderColor = BorderGray,
-                            unfocusedBorderColor = BorderGray
+                            focusedContainerColor = colorScheme.surface,
+                            unfocusedContainerColor = colorScheme.surface,
+                            focusedBorderColor = colorScheme.primary,
+                            unfocusedBorderColor = colorScheme.outlineVariant,
+                            focusedTextColor = colorScheme.onSurface,
+                            unfocusedTextColor = colorScheme.onSurface
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -159,8 +163,11 @@ fun FeedScreen(
                         val catActive = uiState.selectedCategory != null
                         Surface(
                             shape = RoundedCornerShape(20.dp),
-                            color = if (catActive) DarkChipBg else SurfaceWhite,
-                            border = BorderStroke(1.dp, if (catActive) DarkChipBg else BorderGray),
+                            color = if (catActive) colorScheme.onBackground else colorScheme.surface,
+                            border = BorderStroke(
+                                1.dp,
+                                if (catActive) colorScheme.onBackground else colorScheme.outlineVariant
+                            ),
                             modifier = Modifier.clickable {
                                 activeSheet = ActiveFilterSheet.CATEGORY
                             }
@@ -172,7 +179,7 @@ fun FeedScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.Tune,
                                     contentDescription = null,
-                                    tint = if (catActive) Color.White else TextPrimary,
+                                    tint = if (catActive) colorScheme.background else colorScheme.onSurface,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -180,14 +187,14 @@ fun FeedScreen(
                                     text = uiState.selectedCategory?.name ?: "Category",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = if (catActive) Color.White else TextPrimary
+                                    color = if (catActive) colorScheme.background else colorScheme.onSurface
                                 )
                                 if (catActive) {
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Icon(
                                         imageVector = Icons.Outlined.Close,
                                         contentDescription = "Remove category filter",
-                                        tint = Color.White,
+                                        tint = colorScheme.background,
                                         modifier = Modifier
                                             .size(14.dp)
                                             .clickable { onSelectCategory(null) }
@@ -199,8 +206,11 @@ fun FeedScreen(
                         val locActive = uiState.selectedLocation != null
                         Surface(
                             shape = RoundedCornerShape(20.dp),
-                            color = if (locActive) DarkChipBg else SurfaceWhite,
-                            border = BorderStroke(1.dp, if (locActive) DarkChipBg else BorderGray),
+                            color = if (locActive) colorScheme.onBackground else colorScheme.surface,
+                            border = BorderStroke(
+                                1.dp,
+                                if (locActive) colorScheme.onBackground else colorScheme.outlineVariant
+                            ),
                             modifier = Modifier.clickable {
                                 activeSheet = ActiveFilterSheet.BUILDING
                             }
@@ -212,7 +222,7 @@ fun FeedScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.Apartment,
                                     contentDescription = null,
-                                    tint = if (locActive) Color.White else TextPrimary,
+                                    tint = if (locActive) colorScheme.background else colorScheme.onSurface,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -220,14 +230,14 @@ fun FeedScreen(
                                     text = uiState.selectedLocation?.name ?: "Building",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = if (locActive) Color.White else TextPrimary
+                                    color = if (locActive) colorScheme.background else colorScheme.onSurface
                                 )
                                 if (locActive) {
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Icon(
                                         imageVector = Icons.Outlined.Close,
                                         contentDescription = "Remove building filter",
-                                        tint = Color.White,
+                                        tint = colorScheme.background,
                                         modifier = Modifier
                                             .size(14.dp)
                                             .clickable { onSelectLocation(null) }
@@ -248,13 +258,13 @@ fun FeedScreen(
                             text = "${filtered.size} items",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
-                            color = TextSecondary
+                            color = colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = if (uiState.sortNewestFirst) "Newest" else "Oldest",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
-                            color = BrandBlue,
+                            color = colorScheme.primary,
                             modifier = Modifier.clickable { onToggleSort() }
                         )
                     }
@@ -335,11 +345,12 @@ private fun <T> SingleSelectSheet(
     onSelect: (T) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val colorScheme = MaterialTheme.colorScheme
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SurfaceWhite,
+        containerColor = colorScheme.surface,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(
@@ -351,10 +362,10 @@ private fun <T> SingleSelectSheet(
                 text = title,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = TextPrimary,
+                color = colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
             )
-            HorizontalDivider(color = BorderGray.copy(alpha = 0.5f))
+            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
             LazyColumn(contentPadding = PaddingValues(vertical = 6.dp)) {
                 items(items) { item ->
                     val isSelected = item == selectedItem
@@ -370,7 +381,7 @@ private fun <T> SingleSelectSheet(
                             text = labelOf(item),
                             fontSize = 15.sp,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (isSelected) BrandBlue else TextPrimary,
+                            color = if (isSelected) colorScheme.primary else colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
                         if (isSelected) {
@@ -378,7 +389,7 @@ private fun <T> SingleSelectSheet(
                             Icon(
                                 imageVector = Icons.Rounded.Check,
                                 contentDescription = "Selected",
-                                tint = BrandBlue
+                                tint = colorScheme.primary
                             )
                         }
                     }

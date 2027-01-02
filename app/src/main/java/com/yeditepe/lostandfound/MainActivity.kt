@@ -1,50 +1,31 @@
 package com.yeditepe.lostandfound.ui
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Assignment
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.outlined.Apartment
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -53,68 +34,132 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.SubcomposeAsyncImage
-import com.yeditepe.lostandfound.model.ForumComment
-import com.yeditepe.lostandfound.model.Item
+import com.yeditepe.lostandfound.LostAndFoundApplication
+import com.yeditepe.lostandfound.data.AppContainer
 import com.yeditepe.lostandfound.ui.activity.MyActivityScreen
+import com.yeditepe.lostandfound.ui.activity.MyActivityViewModel
+import com.yeditepe.lostandfound.ui.detail.ItemDetailScreen
+import com.yeditepe.lostandfound.ui.detail.ItemDetailViewModel
 import com.yeditepe.lostandfound.ui.feed.FeedScreen
 import com.yeditepe.lostandfound.ui.feed.FeedViewModel
+import com.yeditepe.lostandfound.ui.settings.NotificationPreferencesScreen
+import com.yeditepe.lostandfound.ui.settings.SettingsScreen
+import com.yeditepe.lostandfound.ui.settings.SettingsViewModel
+import com.yeditepe.lostandfound.ui.theme.YeditepeLostFoundTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val container = (application as LostAndFoundApplication).container
         setContent {
-            MaterialTheme {
-                val feedViewModel: FeedViewModel = viewModel()
-                LostAndFoundAppRoot(feedViewModel = feedViewModel)
+            val settingsViewModel: SettingsViewModel = viewModel(
+                factory = SettingsViewModel.provideFactory(container.userPreferencesRepository)
+            )
+            val userPreferences by settingsViewModel.preferences.collectAsState()
+
+            YeditepeLostFoundTheme(themeMode = userPreferences.themeMode) {
+                LostAndFoundAppRoot(
+                    container = container,
+                    settingsViewModel = settingsViewModel
+                )
             }
         }
     }
 }
 
+private enum class SettingsRoute {
+    NONE,
+    SETTINGS,
+    NOTIFICATION_PREFERENCES
+}
+
 @Composable
 fun LostAndFoundAppRoot(
-    feedViewModel: FeedViewModel
+    container: AppContainer,
+    settingsViewModel: SettingsViewModel
 ) {
-    val uiState by feedViewModel.uiState.collectAsState()
-    val selectedItem = uiState.selectedItem
+    val feedViewModel: FeedViewModel = viewModel(
+        factory = FeedViewModel.provideFactory(container.lostAndFoundRepository)
+    )
+    val activityViewModel: MyActivityViewModel = viewModel(
+        factory = MyActivityViewModel.provideFactory(container.lostAndFoundRepository)
+    )
 
-    if (selectedItem != null) {
-        ItemDetailOverlay(
-            item = selectedItem,
+    val feedUiState by feedViewModel.uiState.collectAsState()
+    val activityUiState by activityViewModel.uiState.collectAsState()
+    val userPreferences by settingsViewModel.preferences.collectAsState()
+
+    var settingsRoute by rememberSaveable { mutableStateOf(SettingsRoute.NONE) }
+
+    when (settingsRoute) {
+        SettingsRoute.NOTIFICATION_PREFERENCES -> {
+            NotificationPreferencesScreen(
+                preferences = userPreferences,
+                onBack = { settingsRoute = SettingsRoute.SETTINGS },
+                onToggleNewReplies = settingsViewModel::setNotifyNewReplies,
+                onToggleAppAnnouncements = settingsViewModel::setNotifyAppAnnouncements
+            )
+            return
+        }
+        SettingsRoute.SETTINGS -> {
+            SettingsScreen(
+                preferences = userPreferences,
+                onBack = { settingsRoute = SettingsRoute.NONE },
+                onSelectThemeMode = settingsViewModel::selectThemeMode,
+                onOpenNotificationPreferences = {
+                    settingsRoute = SettingsRoute.NOTIFICATION_PREFERENCES
+                }
+            )
+            return
+        }
+        SettingsRoute.NONE -> Unit
+    }
+
+    val selectedItemId = feedUiState.selectedItemId
+    if (selectedItemId != null) {
+        val detailViewModel: ItemDetailViewModel = viewModel(
+            key = "item_detail_$selectedItemId",
+            factory = ItemDetailViewModel.provideFactory(
+                itemId = selectedItemId,
+                repository = container.lostAndFoundRepository
+            )
+        )
+        val detailUiState by detailViewModel.uiState.collectAsState()
+
+        ItemDetailScreen(
+            uiState = detailUiState,
             onBack = { feedViewModel.closeItemDetail() },
-            onAddComment = { commentText ->
-                feedViewModel.addComment(selectedItem.id, commentText)
-            }
+            onSendComment = detailViewModel::sendComment,
+            onRequestHandoverAction = detailViewModel::requestHandoverAction,
+            onDismissHandoverDialog = detailViewModel::dismissHandoverDialog,
+            onConfirmHandoverAction = detailViewModel::confirmHandoverAction,
+            onContactUnavailable = detailViewModel::showFeedback,
+            onConsumeSnackbar = detailViewModel::consumeSnackbarMessage
         )
         return
     }
 
     MainScaffold(
         onOpenDetail = { itemId -> feedViewModel.openItemDetail(itemId) },
+        onOpenSettings = { settingsRoute = SettingsRoute.SETTINGS },
         feedContent = { openDetail ->
             FeedScreen(
-                uiState = uiState,
+                uiState = feedUiState,
                 onSearchQueryChange = feedViewModel::onSearchQueryChange,
                 onOpenFilterSheet = { feedViewModel.setFilterSheetOpen(true) },
                 onDismissFilterSheet = { feedViewModel.setFilterSheetOpen(false) },
@@ -124,429 +169,21 @@ fun LostAndFoundAppRoot(
                 onClearFilters = feedViewModel::clearFilters,
                 onToggleSort = feedViewModel::toggleSort,
                 onItemClick = { item -> openDetail(item.id) },
-                onTabSelected = { /* Sekme değişimini MainScaffold yönetiyor */ }
+                onTabSelected = { /* Tab switching is managed by MainScaffold */ }
+            )
+        },
+        activityContent = { openDetail ->
+            MyActivityScreen(
+                uiState = activityUiState,
+                onOpenItemDetail = openDetail,
+                onRequestMarkHandedOver = activityViewModel::requestMarkHandedOver,
+                onRequestConfirmReceived = activityViewModel::requestConfirmReceived,
+                onDismissHandoverDialog = activityViewModel::dismissDialog,
+                onConfirmHandover = activityViewModel::confirmHandover,
+                onConsumeSnackbar = activityViewModel::consumeSnackbarMessage
             )
         }
     )
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun ItemDetailOverlay(
-    item: Item,
-    onBack: () -> Unit,
-    onAddComment: (String) -> Unit
-) {
-    BackHandler(onBack = onBack)
-
-    var commentInput by remember(item.id) { mutableStateOf("") }
-    val images = item.imageUrls
-    val pageCount = if (item.imageResId != null) 1 else maxOf(images.size, 1)
-    val pagerState = rememberPagerState(pageCount = { pageCount })
-    val brandBlue = Color(0xFF2554E8)
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.White)
-            .navigationBarsPadding()
-            .imePadding()
-    ) {
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = 20.dp)
-        ) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(290.dp)
-                        .background(Color(0xFF1F2429))
-                ) {
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxSize()
-                    ) { page ->
-                        val resId = item.imageResId
-                        val imageUrl = images.getOrNull(page)
-
-                        when {
-                            resId != null && page == 0 -> {
-                                Image(
-                                    painter = painterResource(id = resId),
-                                    contentDescription = item.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                            !imageUrl.isNullOrBlank() -> {
-                                SubcomposeAsyncImage(
-                                    model = imageUrl,
-                                    contentDescription = item.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                    loading = {
-                                        Box(
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Image,
-                                                contentDescription = null,
-                                                tint = Color.White.copy(alpha = 0.6f),
-                                                modifier = Modifier.size(48.dp)
-                                            )
-                                        }
-                                    },
-                                    error = {
-                                        Box(
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Image,
-                                                contentDescription = item.title,
-                                                tint = Color.White.copy(alpha = 0.7f),
-                                                modifier = Modifier.size(56.dp)
-                                            )
-                                        }
-                                    }
-                                )
-                            }
-                            else -> {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Image,
-                                        contentDescription = item.title,
-                                        tint = Color.White.copy(alpha = 0.7f),
-                                        modifier = Modifier.size(56.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Surface(
-                        onClick = onBack,
-                        shape = CircleShape,
-                        color = Color.White,
-                        shadowElevation = 4.dp,
-                        modifier = Modifier
-                            .statusBarsPadding()
-                            .padding(start = 16.dp, top = 12.dp)
-                            .size(42.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = Color(0xFF111827),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    if (resIdNullAndMultiple(item.imageResId, images.size)) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = 14.dp)
-                        ) {
-                            repeat(images.size) { idx ->
-                                val active = pagerState.currentPage == idx
-                                Box(
-                                    modifier = Modifier
-                                        .size(if (active) 8.dp else 6.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (active) Color.White
-                                            else Color.White.copy(alpha = 0.45f)
-                                        )
-                                )
-                            }
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xCC111827),
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 14.dp, bottom = 12.dp)
-                    ) {
-                        Text(
-                            text = "${(pagerState.currentPage + 1).coerceAtMost(pageCount)} / $pageCount",
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-            }
-
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 16.dp)
-                ) {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF111827)
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFFF3F4F6),
-                            border = BorderStroke(1.dp, Color(0xFFE5E7EB))
-                        ) {
-                            Text(
-                                text = item.category.name,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = Color(0xFF374151),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFFF3F4F6),
-                            border = BorderStroke(1.dp, Color(0xFFE5E7EB))
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Apartment,
-                                    contentDescription = null,
-                                    tint = Color(0xFF4B5563),
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = item.location.name,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color(0xFF374151)
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF10B981))
-                        ) {
-                            Text(
-                                text = item.ownerInitials.take(2).uppercase(),
-                                color = Color.White,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Text(
-                            text = "${item.ownerName} · ${item.postedAgo}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFF4B5563)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = item.description,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Color(0xFF1F2937)
-                    )
-                }
-
-                HorizontalDivider(thickness = 8.dp, color = Color(0xFFF3F4F6))
-            }
-
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 8.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Forum",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF111827)
-                        )
-                        Text(
-                            text = " · ${item.comments.size} yanıt",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFF6B7280)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = "Sahibini netleştirin, buluşma yerinde anlaşın.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF6B7280)
-                    )
-                }
-            }
-
-            items(item.comments, key = { it.id }) { comment ->
-                ForumCommentRow(comment = comment, brandBlue = brandBlue)
-            }
-        }
-
-        HorizontalDivider(color = Color(0xFFE5E7EB))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color.White)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            TextField(
-                value = commentInput,
-                onValueChange = { commentInput = it },
-                placeholder = {
-                    Text(
-                        text = "Write to forum...",
-                        color = Color(0xFF6B7280),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(24.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color(0xFFF3F4F6),
-                    unfocusedContainerColor = Color(0xFFF3F4F6),
-                    disabledContainerColor = Color(0xFFF3F4F6),
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    focusedTextColor = Color(0xFF111827),
-                    unfocusedTextColor = Color(0xFF111827)
-                ),
-                modifier = Modifier.weight(1f)
-            )
-
-            Surface(
-                onClick = {
-                    val trimmed = commentInput.trim()
-                    if (trimmed.isNotEmpty()) {
-                        onAddComment(trimmed)
-                        commentInput = ""
-                    }
-                },
-                shape = CircleShape,
-                color = brandBlue,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Send,
-                        contentDescription = "Send",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun resIdNullAndMultiple(imageResId: Int?, urlCount: Int): Boolean =
-    imageResId == null && urlCount > 1
-
-@Composable
-private fun ForumCommentRow(
-    comment: ForumComment,
-    brandBlue: Color
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(if (comment.isOwnerBadge) Color(0xFF10B981) else Color(0xFF1F2937))
-        ) {
-            Text(
-                text = comment.authorInitials.take(2).uppercase(),
-                color = Color.White,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = comment.authorName,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF111827)
-                )
-                if (comment.isOwnerBadge) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = brandBlue.copy(alpha = 0.12f)
-                    ) {
-                        Text(
-                            text = "Bulan",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = brandBlue,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-                Text(
-                    text = comment.timeAgo,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFF6B7280)
-                )
-            }
-            Spacer(modifier = Modifier.height(3.dp))
-            Text(
-                text = comment.message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF374151)
-            )
-        }
-    }
 }
 
 enum class AppTab(val route: String, val label: String) {
@@ -557,74 +194,87 @@ enum class AppTab(val route: String, val label: String) {
     PROFILE("profile", "Profile")
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScaffold(
     feedContent: @Composable (onOpenDetail: (String) -> Unit) -> Unit,
+    activityContent: @Composable (onOpenDetail: (String) -> Unit) -> Unit,
     onOpenDetail: (String) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     unreadNotifications: Int = 2
 ) {
     var currentTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
+    val colorScheme = MaterialTheme.colorScheme
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        containerColor = colorScheme.background,
         bottomBar = {
-            NavigationBar(containerColor = Color.White) {
+            NavigationBar(containerColor = colorScheme.surface) {
                 AppTab.entries.forEach { tab ->
                     val selected = currentTab == tab
                     NavigationBarItem(
                         selected = selected,
-                        onClick = {
-                            Log.d("NAV_TEST", "Clicked tab: ${tab.name}")
-                            currentTab = tab
-                        },
+                        onClick = { currentTab = tab },
                         icon = {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(
-                                        if (selected) Color(0xFF2554E8).copy(alpha = 0.14f)
-                                        else Color.Transparent
-                                    )
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                when (tab) {
-                                    AppTab.HOME -> Icon(
-                                        imageVector = Icons.Outlined.Home,
-                                        contentDescription = tab.label
-                                    )
-                                    AppTab.CREATE -> Icon(
+                            if (tab == AppTab.CREATE) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(width = 48.dp, height = 38.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(colorScheme.primary),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
                                         imageVector = Icons.Rounded.Add,
-                                        contentDescription = tab.label
+                                        contentDescription = tab.label,
+                                        tint = colorScheme.onPrimary
                                     )
-                                    AppTab.ACTIVITY -> Icon(
-                                        imageVector = Icons.AutoMirrored.Outlined.Assignment,
-                                        contentDescription = tab.label
-                                    )
-                                    AppTab.NOTIFICATIONS -> BadgedBox(
-                                        badge = {
-                                            if (unreadNotifications > 0) {
-                                                Badge { Text(unreadNotifications.toString()) }
-                                            }
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Notifications,
+                                }
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            if (selected) colorScheme.primaryContainer
+                                            else Color.Transparent
+                                        )
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    when (tab) {
+                                        AppTab.HOME -> Icon(
+                                            imageVector = Icons.Outlined.Home,
                                             contentDescription = tab.label
                                         )
+                                        AppTab.ACTIVITY -> Icon(
+                                            imageVector = Icons.AutoMirrored.Outlined.Assignment,
+                                            contentDescription = tab.label
+                                        )
+                                        AppTab.NOTIFICATIONS -> BadgedBox(
+                                            badge = {
+                                                if (unreadNotifications > 0) {
+                                                    Badge { Text(unreadNotifications.toString()) }
+                                                }
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Notifications,
+                                                contentDescription = tab.label
+                                            )
+                                        }
+                                        AppTab.PROFILE -> Icon(
+                                            imageVector = Icons.Outlined.PersonOutline,
+                                            contentDescription = tab.label
+                                        )
+                                        AppTab.CREATE -> Unit
                                     }
-                                    AppTab.PROFILE -> Icon(
-                                        imageVector = Icons.Outlined.PersonOutline,
-                                        contentDescription = tab.label
-                                    )
                                 }
                             }
                         },
                         label = null,
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Color(0xFF2554E8),
-                            unselectedIconColor = Color(0xFF1F2937),
+                            selectedIconColor = colorScheme.primary,
+                            unselectedIconColor = colorScheme.onSurface,
                             indicatorColor = Color.Transparent
                         )
                     )
@@ -642,22 +292,79 @@ fun MainScaffold(
                 AppTab.CREATE -> ModulePlaceholder(
                     title = "Report Found Item",
                     owner = "Developer 2",
-                    note = "Camera/Gallery picker, Category, Building, Description, and form validation will be connected here."
+                    note = "Camera/Gallery picker, Category, Building, Description, and form validation will be connected here via LostAndFoundRepository.insertItem()."
                 )
-                AppTab.ACTIVITY -> MyActivityScreen(
-                    onOpenItemDetail = onOpenDetail
-                )
+                AppTab.ACTIVITY -> activityContent(onOpenDetail)
                 AppTab.NOTIFICATIONS -> ModulePlaceholder(
                     title = "Notifications",
                     owner = "Developer 1",
                     note = "Reply and announcement alerts plus 'Mark all as read' will be connected here."
                 )
-                AppTab.PROFILE -> ModulePlaceholder(
-                    title = "Profile",
-                    owner = "Developer 1",
-                    note = "Edit profile (@std.yeditepe.edu.tr) and Change password screens will be connected here."
+                AppTab.PROFILE -> ProfilePlaceholderWithSettings(
+                    onOpenSettings = onOpenSettings
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ProfilePlaceholderWithSettings(
+    onOpenSettings: () -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = colorScheme.primaryContainer
+        ) {
+            Text(
+                text = "Developer 1",
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = colorScheme.primary,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = "Profile",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = colorScheme.onBackground
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Profile info (@std.yeditepe.edu.tr), Edit Profile, and Change Password screens will be connected here by Developer 1.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+        Button(
+            onClick = onOpenSettings,
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colorScheme.primary,
+                contentColor = colorScheme.onPrimary
+            )
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Settings,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Open Settings (Dev 4)",
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
@@ -668,6 +375,7 @@ private fun ModulePlaceholder(
     owner: String,
     note: String
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -677,13 +385,13 @@ private fun ModulePlaceholder(
     ) {
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFF2554E8).copy(alpha = 0.10f)
+            color = colorScheme.primaryContainer
         ) {
             Text(
                 text = owner,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 style = MaterialTheme.typography.labelMedium,
-                color = Color(0xFF2554E8),
+                color = colorScheme.primary,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -691,13 +399,14 @@ private fun ModulePlaceholder(
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            color = colorScheme.onBackground
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = note,
             style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF4B5563),
+            color = colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
     }

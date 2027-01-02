@@ -38,9 +38,13 @@ object SampleData {
             imageResId = R.drawable.item_headphones,
             ownerName = "Can D.",
             ownerInitials = "CD",
+            ownerEmail = "can.demir@std.yeditepe.edu.tr",
+            ownerPhone = "+905321001010",
             postedAgo = "2h ago",
-            replyCount = 5,
+            replyCount = 2,
             createdAtEpochMs = 1735640000000L,
+            handoverState = HandoverState.NONE,
+            isJoinedByCurrentUser = false,
             comments = listOf(
                 ForumComment("c1", "Deniz A.", "DA", false, "1h ago", "Are there any scratches on the left earcup?"),
                 ForumComment("c2", "Can D.", "CD", true, "45m ago", "No, looks clean. I can check the serial if you share it.")
@@ -57,9 +61,13 @@ object SampleData {
             imageResId = R.drawable.item_wallet,
             ownerName = "Mert T.",
             ownerInitials = "MT",
+            ownerEmail = "mert.turan@std.yeditepe.edu.tr",
+            ownerPhone = "+905332002020",
             postedAgo = "4h ago",
-            replyCount = 3,
+            replyCount = 2,
             createdAtEpochMs = 1735630000000L,
+            handoverState = HandoverState.NONE,
+            isJoinedByCurrentUser = true,
             comments = listOf(
                 ForumComment("c3", "Zeynep A. (You)", "ZA", false, "2h ago", "Could be mine, is there a purple library card inside?"),
                 ForumComment("c4", "Mert T.", "MT", true, "1h ago", "Yes there is! What else is in the wallet?")
@@ -69,17 +77,20 @@ object SampleData {
             id = "item_3",
             title = "Keychain with 3 keys",
             description = "Found on the bench in front of Amphitheater 2. Silver ring with three keys.",
-            status = ItemStatus.FOUND,
+            status = ItemStatus.DELIVERED,
             category = categories[2],
             location = locations[2],
             imageUrls = emptyList(),
             imageResId = R.drawable.item_keys,
             ownerName = "You",
             ownerInitials = "ZA",
+            ownerEmail = "zeynep.akcora@std.yeditepe.edu.tr",
             isCurrentUserOwner = true,
             postedAgo = "Yesterday",
-            replyCount = 3,
+            replyCount = 1,
             createdAtEpochMs = 1735550000000L,
+            handoverState = HandoverState.COMPLETED,
+            handoverCounterpartName = "Mert",
             comments = listOf(
                 ForumComment("c5", "Mert T.", "MT", false, "Yesterday", "These are mine! One house key, one bike lock, one locker key.")
             )
@@ -95,15 +106,19 @@ object SampleData {
             imageResId = R.drawable.item_umbrella,
             ownerName = "Ece Y.",
             ownerInitials = "EY",
+            ownerEmail = "ece.yilmaz@std.yeditepe.edu.tr",
+            ownerPhone = "+905343003030",
             postedAgo = "Yesterday",
             replyCount = 2,
             createdAtEpochMs = 1735540000000L,
+            handoverState = HandoverState.OTHER_PARTY_CONFIRMED,
+            handoverCounterpartName = "Ece",
+            isJoinedByCurrentUser = true,
             comments = listOf(
-                ForumComment("c6", "Can D.", "CD", false, "Yesterday", "Is there a white stripe on the handle?"),
-                ForumComment("c7", "Ece Y.", "EY", true, "Yesterday", "No, it's plain red.")
+                ForumComment("c6", "Zeynep A. (You)", "ZA", false, "Yesterday", "Is there a small tag inside the sleeve?"),
+                ForumComment("c7", "Ece Y.", "EY", true, "Yesterday", "Yes! I can hand it over in front of the library.")
             )
         ),
-
         Item(
             id = "item_6",
             title = "Black laptop charger",
@@ -115,11 +130,38 @@ object SampleData {
             imageResId = R.drawable.item_charger,
             ownerName = "You",
             ownerInitials = "ZA",
+            ownerEmail = "zeynep.akcora@std.yeditepe.edu.tr",
             isCurrentUserOwner = true,
             postedAgo = "2d ago",
-            replyCount = 4,
-            createdAtEpochMs = 1735450000000L
+            replyCount = 2,
+            createdAtEpochMs = 1735450000000L,
+            handoverState = HandoverState.FINDER_CONFIRMED,
+            handoverCounterpartName = "Deniz",
+            comments = listOf(
+                ForumComment("c8", "Deniz K.", "DK", false, "1d ago", "That's my 65W Lenovo adapter! Can we meet at Engineering?"),
+                ForumComment("c9", "Zeynep A. (You)", "ZA", true, "1d ago", "Sure, see you at the ground floor lobby at 14:00.")
+            )
         ),
-
+        Item(
+            id = "item_7",
+            title = "Blue backpack with keyring",
+            description = "Found on the 2nd floor hallway bench outside Classroom 204.",
+            status = ItemStatus.FOUND,
+            category = categories[5],
+            location = locations[0],
+            imageUrls = emptyList(),
+            imageResId = null,
+            ownerName = "You",
+            ownerInitials = "ZA",
+            ownerEmail = "zeynep.akcora@std.yeditepe.edu.tr",
+            isCurrentUserOwner = true,
+            postedAgo = "3h ago",
+            replyCount = 1,
+            createdAtEpochMs = 1735635000000L,
+            handoverState = HandoverState.NONE,
+            comments = listOf(
+                ForumComment("c10", "Kerem S.", "KS", false, "1h ago", "I think that's mine — it has a yellow Yeditepe keychain on the front zipper.")
+            )
+        )
     )
 }

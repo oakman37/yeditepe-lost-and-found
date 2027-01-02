@@ -1,6 +1,5 @@
 package com.yeditepe.lostandfound.ui.activity
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -26,7 +25,9 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -34,114 +35,47 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yeditepe.lostandfound.R
-import com.yeditepe.lostandfound.ui.theme.BackgroundLight
-import com.yeditepe.lostandfound.ui.theme.BorderGray
-import com.yeditepe.lostandfound.ui.theme.BrandBlue
-import com.yeditepe.lostandfound.ui.theme.SurfaceWhite
-import com.yeditepe.lostandfound.ui.theme.TextPrimary
-import com.yeditepe.lostandfound.ui.theme.TextSecondary
-import kotlinx.coroutines.launch
-
-enum class ActivityRole {
-    YOUR_POST,
-    JOINED
-}
-
-enum class ActivityStatus {
-    AWAITING_REPLY,
-    DISCUSSION_ONGOING,
-    APPROVAL_SAVED,
-    OTHER_PARTY_CONFIRMED,
-    COMPLETED
-}
-
-data class ActivityEntry(
-    val id: String,
-    val title: String,
-    val role: ActivityRole,
-    val status: ActivityStatus,
-    val subtitle: String,
-    val thumbnailTint: Color = Color(0xFFE2E8F0),
-    @DrawableRes val imageResId: Int? = null
-)
+import coil.compose.AsyncImage
+import com.yeditepe.lostandfound.ui.components.HandoverConfirmationDialog
+import com.yeditepe.lostandfound.ui.theme.SuccessGreen
 
 @Composable
 fun MyActivityScreen(
-    onOpenItemDetail: (String) -> Unit = {},
+    uiState: MyActivityUiState,
+    onOpenItemDetail: (String) -> Unit,
+    onRequestMarkHandedOver: (ActivityEntry) -> Unit,
+    onRequestConfirmReceived: (ActivityEntry) -> Unit,
+    onDismissHandoverDialog: () -> Unit,
+    onConfirmHandover: (String?) -> Unit,
+    onConsumeSnackbar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    val colorScheme = MaterialTheme.colorScheme
 
-    val items = remember {
-        mutableStateListOf(
-            ActivityEntry(
-                id = "1",
-                title = "Black laptop charger",
-                role = ActivityRole.YOUR_POST,
-                status = ActivityStatus.APPROVAL_SAVED,
-                subtitle = "Waiting for Deniz's confirmation",
-                thumbnailTint = Color(0xFFFEF08A),
-                imageResId = R.drawable.item_charger
-            ),
-            ActivityEntry(
-                id = "2",
-                title = "Brown leather wallet",
-                role = ActivityRole.JOINED,
-                status = ActivityStatus.DISCUSSION_ONGOING,
-                subtitle = "3 replies · 4h ago",
-                thumbnailTint = Color(0xFFFDE68A),
-                imageResId = R.drawable.item_wallet
-            ),
-            ActivityEntry(
-                id = "3",
-                title = "Red folding umbrella",
-                role = ActivityRole.JOINED,
-                status = ActivityStatus.OTHER_PARTY_CONFIRMED,
-                subtitle = "Other party confirmed",
-                thumbnailTint = Color(0xFFCBD5E1),
-                imageResId = R.drawable.item_umbrella
-            ),
-            ActivityEntry(
-                id = "4",
-                title = "3-key keyring",
-                role = ActivityRole.YOUR_POST,
-                status = ActivityStatus.COMPLETED,
-                subtitle = "Will be removed in 7 days",
-                thumbnailTint = Color(0xFFE2E8F0),
-                imageResId = R.drawable.item_keys
-            )
-        )
-    }
-
-    fun updateEntry(id: String, transform: (ActivityEntry) -> ActivityEntry, toastMessage: String) {
-        val index = items.indexOfFirst { it.id == id }
-        if (index != -1) {
-            items[index] = transform(items[index])
-            scope.launch {
-                snackbarHostState.currentSnackbarData?.dismiss()
-                snackbarHostState.showSnackbar(toastMessage)
-            }
+    LaunchedEffect(uiState.snackbarMessage) {
+        val msg = uiState.snackbarMessage
+        if (msg != null) {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(msg)
+            onConsumeSnackbar()
         }
     }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = BackgroundLight,
+        containerColor = colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
         LazyColumn(
@@ -157,48 +91,75 @@ fun MyActivityScreen(
                         text = "My Activity",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = colorScheme.onBackground
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "Your posts and items you joined",
                         fontSize = 13.sp,
-                        color = TextSecondary
+                        color = colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            items(items, key = { it.id }) { entry ->
-                ActivityCard(
-                    entry = entry,
-                    onClick = { onOpenItemDetail(entry.id) },
-                    onMarkHandedOver = {
-                        updateEntry(
-                            id = entry.id,
-                            transform = {
-                                it.copy(
-                                    status = ActivityStatus.APPROVAL_SAVED,
-                                    subtitle = "Waiting for the other party's confirmation"
-                                )
-                            },
-                            toastMessage = "Approval saved"
-                        )
-                    },
-                    onConfirmReceived = {
-                        updateEntry(
-                            id = entry.id,
-                            transform = {
-                                it.copy(
-                                    status = ActivityStatus.COMPLETED,
-                                    subtitle = "Will be removed in 7 days"
-                                )
-                            },
-                            toastMessage = "Handover completed"
-                        )
+            if (uiState.entries.isEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = colorScheme.surface,
+                        border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Inventory2,
+                                contentDescription = null,
+                                tint = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(36.dp)
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = "No activity yet",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Items you report or comment on will appear here.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                )
+                }
+            } else {
+                items(uiState.entries, key = { it.id }) { entry ->
+                    ActivityCard(
+                        entry = entry,
+                        onClick = { onOpenItemDetail(entry.id) },
+                        onMarkHandedOver = { onRequestMarkHandedOver(entry) },
+                        onConfirmReceived = { onRequestConfirmReceived(entry) }
+                    )
+                }
             }
         }
+    }
+
+    val pending = uiState.pendingHandover
+    if (pending != null) {
+        HandoverConfirmationDialog(
+            itemTitle = pending.itemTitle,
+            actionType = pending.actionType,
+            suggestedCounterpartName = pending.suggestedCounterpartName,
+            onDismiss = onDismissHandoverDialog,
+            onConfirm = onConfirmHandover
+        )
     }
 }
 
@@ -209,11 +170,12 @@ private fun ActivityCard(
     onMarkHandedOver: () -> Unit,
     onConfirmReceived: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = SurfaceWhite,
-        border = BorderStroke(1.dp, BorderGray.copy(alpha = 0.65f)),
+        color = colorScheme.surface,
+        border = BorderStroke(1.dp, colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -222,28 +184,38 @@ private fun ActivityCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 val thumbModifier = Modifier
-                    .size(52.dp)
+                    .size(56.dp)
                     .clip(RoundedCornerShape(10.dp))
 
-                val resId = entry.imageResId
-                if (resId != null) {
-                    Image(
-                        painter = painterResource(id = resId),
-                        contentDescription = entry.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = thumbModifier
-                    )
-                } else {
-                    Box(
-                        modifier = thumbModifier.background(entry.thumbnailTint),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Inventory2,
-                            contentDescription = null,
-                            tint = TextPrimary.copy(alpha = 0.7f),
-                            modifier = Modifier.size(22.dp)
+                when {
+                    entry.imageResId != null -> {
+                        Image(
+                            painter = painterResource(id = entry.imageResId),
+                            contentDescription = entry.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = thumbModifier
                         )
+                    }
+                    !entry.imageUrl.isNullOrBlank() -> {
+                        AsyncImage(
+                            model = entry.imageUrl,
+                            contentDescription = entry.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = thumbModifier
+                        )
+                    }
+                    else -> {
+                        Box(
+                            modifier = thumbModifier.background(colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Inventory2,
+                                contentDescription = null,
+                                tint = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
                 }
 
@@ -252,52 +224,54 @@ private fun ActivityCard(
                         text = entry.title,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary,
+                        color = colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = if (entry.role == ActivityRole.YOUR_POST) "Your post" else "Joined",
-                        fontSize = 12.sp,
-                        color = TextSecondary
+                        fontSize = 13.sp,
+                        color = colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.6f))
+            Spacer(modifier = Modifier.height(10.dp))
 
             val (statusIcon, statusLabel, statusColor) = when (entry.status) {
                 ActivityStatus.AWAITING_REPLY -> Triple(
                     Icons.Outlined.Schedule,
                     "Awaiting reply",
-                    TextPrimary
+                    colorScheme.onSurface
                 )
                 ActivityStatus.DISCUSSION_ONGOING -> Triple(
                     Icons.Outlined.ChatBubbleOutline,
                     "Discussion ongoing",
-                    TextPrimary
+                    colorScheme.onSurface
                 )
                 ActivityStatus.APPROVAL_SAVED -> Triple(
                     Icons.Outlined.Schedule,
                     "Approval saved",
-                    TextPrimary
+                    colorScheme.onSurface
                 )
                 ActivityStatus.OTHER_PARTY_CONFIRMED -> Triple(
                     Icons.Outlined.Group,
                     "Other party confirmed",
-                    TextPrimary
+                    colorScheme.onSurface
                 )
                 ActivityStatus.COMPLETED -> Triple(
                     Icons.Outlined.CheckCircleOutline,
                     "Handed over",
-                    Color(0xFF15803D)
+                    SuccessGreen
                 )
             }
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
                     imageVector = statusIcon,
@@ -307,19 +281,21 @@ private fun ActivityCard(
                 )
                 Text(
                     text = statusLabel,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = statusColor
                 )
             }
 
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = entry.subtitle,
-                fontSize = 12.sp,
-                color = TextSecondary,
-                modifier = Modifier.padding(start = 22.dp)
-            )
+            if (entry.status != ActivityStatus.OTHER_PARTY_CONFIRMED) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = entry.subtitle,
+                    fontSize = 12.sp,
+                    color = colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 24.dp)
+                )
+            }
 
             when (entry.status) {
                 ActivityStatus.DISCUSSION_ONGOING -> {
@@ -328,12 +304,12 @@ private fun ActivityCard(
                         OutlinedButton(
                             onClick = onMarkHandedOver,
                             shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, BorderGray),
+                            border = BorderStroke(1.dp, colorScheme.outline),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = "Mark as handed over",
-                                color = TextPrimary,
+                                color = colorScheme.onSurface,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -345,12 +321,14 @@ private fun ActivityCard(
                     Button(
                         onClick = onConfirmReceived,
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colorScheme.primary,
+                            contentColor = colorScheme.onPrimary
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = "Confirm received",
-                            color = Color.White,
                             fontWeight = FontWeight.SemiBold
                         )
                     }

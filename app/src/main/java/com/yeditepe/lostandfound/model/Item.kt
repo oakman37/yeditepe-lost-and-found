@@ -17,5 +17,10 @@ data class Item(
     val postedAgo: String,
     val replyCount: Int,
     val comments: List<ForumComment> = emptyList(),
-    val createdAtEpochMs: Long = 0L
+    val createdAtEpochMs: Long = 0L,
+    val ownerEmail: String = "",
+    val ownerPhone: String? = null,
+    val handoverState: HandoverState = HandoverState.NONE,
+    val handoverCounterpartName: String? = null,
+    val isJoinedByCurrentUser: Boolean = false
 )
