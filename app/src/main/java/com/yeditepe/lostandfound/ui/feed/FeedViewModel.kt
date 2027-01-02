@@ -1,7 +1,10 @@
 package com.yeditepe.lostandfound.ui.feed
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import com.yeditepe.lostandfound.data.SampleData
+import com.yeditepe.lostandfound.data.repository.LostAndFoundRepository
 import com.yeditepe.lostandfound.model.Category
 import com.yeditepe.lostandfound.model.ForumComment
 import com.yeditepe.lostandfound.model.Item
@@ -11,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class FeedUiState(
     val items: List<Item> = SampleData.items,
@@ -47,10 +51,28 @@ data class FeedUiState(
         get() = items.firstOrNull { it.id == selectedItemId }
 }
 
-class FeedViewModel : ViewModel() {
+class FeedViewModel(
+    private val repository: LostAndFoundRepository? = null
+) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(FeedUiState())
+    private val _uiState = MutableStateFlow(
+        FeedUiState(
+            items = if (repository == null) SampleData.items else emptyList(),
+            categories = repository?.categories ?: SampleData.categories,
+            locations = repository?.locations ?: SampleData.locations
+        )
+    )
     val uiState: StateFlow<FeedUiState> = _uiState.asStateFlow()
+
+    init {
+        if (repository != null) {
+            viewModelScope.launch {
+                repository.observeAllItems().collect { dbItems ->
+                    _uiState.update { it.copy(items = dbItems) }
+                }
+            }
+        }
+    }
 
     fun onSearchQueryChange(query: String) {
         _uiState.update { it.copy(searchQuery = query) }
@@ -103,6 +125,13 @@ class FeedViewModel : ViewModel() {
         val trimmed = message.trim()
         if (trimmed.isEmpty()) return
 
+        if (repository != null) {
+            viewModelScope.launch {
+                repository.addForumComment(itemId = itemId, message = trimmed)
+            }
+            return
+        }
+
         val newComment = ForumComment(
             id = "c_${System.currentTimeMillis()}",
             authorName = "You",
@@ -128,8 +157,18 @@ class FeedViewModel : ViewModel() {
         }
     }
 
-    // DB / REST API ekibi entegrasyon için bu metodu çağırabilir
     fun replaceItems(newItems: List<Item>) {
         _uiState.update { it.copy(items = newItems) }
+    }
+
+    companion object {
+        fun provideFactory(
+            repository: LostAndFoundRepository
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return FeedViewModel(repository = repository) as T
+            }
+        }
     }
 }

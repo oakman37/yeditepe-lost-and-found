@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apartment
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,7 +23,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.yeditepe.lostandfound.model.Item
-import com.yeditepe.lostandfound.ui.theme.*
+import com.yeditepe.lostandfound.model.ItemStatus
+import com.yeditepe.lostandfound.ui.theme.SuccessGreen
+import com.yeditepe.lostandfound.ui.theme.SuccessGreenSoft
 
 @Composable
 fun ItemCard(
@@ -30,14 +33,15 @@ fun ItemCard(
     onClick: (Item) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .clickable { onClick(item) },
         shape = RoundedCornerShape(12.dp),
-        color = SurfaceWhite,
-        border = BorderStroke(1.dp, BorderGray)
+        color = colorScheme.surface,
+        border = BorderStroke(1.dp, colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -46,36 +50,74 @@ fun ItemCard(
             val imageModifier = Modifier
                 .size(72.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(ChipBgGray)
+                .background(colorScheme.surfaceVariant)
 
             val resId = item.imageResId
-            if (resId != null) {
-                Image(
-                    painter = painterResource(id = resId),
-                    contentDescription = item.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = imageModifier
-                )
-            } else {
-                AsyncImage(
-                    model = item.imageUrls.firstOrNull(),
-                    contentDescription = item.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = imageModifier
-                )
+            when {
+                resId != null -> {
+                    Image(
+                        painter = painterResource(id = resId),
+                        contentDescription = item.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = imageModifier
+                    )
+                }
+                !item.imageUrls.firstOrNull().isNullOrBlank() -> {
+                    AsyncImage(
+                        model = item.imageUrls.firstOrNull(),
+                        contentDescription = item.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = imageModifier
+                    )
+                }
+                else -> {
+                    Box(
+                        modifier = imageModifier,
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Inventory2,
+                            contentDescription = item.title,
+                            tint = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.title,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = item.title,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (item.status == ItemStatus.DELIVERED) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = SuccessGreenSoft
+                        ) {
+                            Text(
+                                text = "Returned",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = SuccessGreen,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(3.dp))
 
@@ -83,14 +125,14 @@ fun ItemCard(
                     Icon(
                         imageVector = Icons.Outlined.Apartment,
                         contentDescription = null,
-                        tint = TextSecondary,
+                        tint = colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = item.location.name,
                         fontSize = 12.sp,
-                        color = TextSecondary,
+                        color = colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -105,13 +147,13 @@ fun ItemCard(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = BrandBlueSoft.copy(alpha = 0.55f)
+                        color = colorScheme.primaryContainer.copy(alpha = 0.65f)
                     ) {
                         Text(
                             text = item.category.name,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            color = BrandBlue,
+                            color = colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
@@ -121,7 +163,7 @@ fun ItemCard(
                             Icon(
                                 imageVector = Icons.Outlined.ChatBubbleOutline,
                                 contentDescription = null,
-                                tint = BrandBlue,
+                                tint = colorScheme.primary,
                                 modifier = Modifier.size(13.dp)
                             )
                             Spacer(modifier = Modifier.width(3.dp))
@@ -129,14 +171,14 @@ fun ItemCard(
                                 text = "${item.replyCount}",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = BrandBlue
+                                color = colorScheme.primary
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                         }
                         Text(
                             text = item.postedAgo,
                             fontSize = 11.sp,
-                            color = TextSecondary
+                            color = colorScheme.onSurfaceVariant
                         )
                     }
                 }
